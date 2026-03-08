@@ -1,24 +1,36 @@
 
-
 const router = require('express').Router();
 const authController = require('../controllers/authController');
-const authMiddleware = require('../middleware/authMiddleware'); // Renamed for clarity if needed, but 'authMiddleware' is fine.
+const authMiddleware = require('../middleware/authMiddleware');
 const Joi = require('joi');
 
-const schema = Joi.object({
-    username: Joi.string().min(3).required(),
+// Validation schema for register — name + email + password
+const registerSchema = Joi.object({
+    name:     Joi.string().min(2).required(),
+    email:    Joi.string().email({ tlds: { allow: false } }).required(),
     password: Joi.string().min(6).required()
 });
 
-const validateUser = (req, res, next) => {
-    const { error } = schema.validate(req.body);
-    if (error) return res.status(400).send({ message: error.details[0].message });
+// Validation schema for login — email + password
+const loginSchema = Joi.object({
+    email:    Joi.string().email({ tlds: { allow: false } }).required(),
+    password: Joi.string().min(6).required()
+});
+
+const validateRegister = (req, res, next) => {
+    const { error } = registerSchema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.details[0].message });
     next();
 };
 
-router.post('/register', validateUser, authController.register);
-router.post('/login', validateUser, authController.login);
-router.get('/profile', authMiddleware, authController.profile);
+const validateLogin = (req, res, next) => {
+    const { error } = loginSchema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.details[0].message });
+    next();
+};
+
+router.post('/register', validateRegister, authController.register);
+router.post('/login',    validateLogin,    authController.login);
+router.get('/profile',   authMiddleware,   authController.profile);
 
 module.exports = router;
-

@@ -71,7 +71,7 @@ const showRegister = () => {
 const showDashboard = (userData) => {
     authContainer.classList.add('hidden');
     dashboardContainer.classList.remove('hidden');
-    userDisplayName.textContent = userData.username;
+    userDisplayName.textContent = userData.name || userData.username || 'User';
     userTokenDisplay.textContent = token; // Display raw JWT
 };
 
@@ -80,7 +80,7 @@ const showDashboard = (userData) => {
 // Login
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const username = document.getElementById('login-username').value;
+    const email    = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
 
     setLoading('login-btn', true);
@@ -89,16 +89,14 @@ loginForm.addEventListener('submit', async (e) => {
         const response = await fetch(`${API_URL}/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ email, password })
         });
 
         const data = await response.json();
 
         if (response.ok) {
-            token = data.token; // Changed from data.user because authController returns {token: ...}
+            token = data.token;
             localStorage.setItem('auth_token', token);
-            // Decode token payload simply to get username for immediate display, or fetch profile
-            // We'll fetch profile to be sure
             await loadProfile();
         } else {
             showMessage('login-message', data.message || 'Login failed', 'error');
@@ -114,7 +112,8 @@ loginForm.addEventListener('submit', async (e) => {
 // Register
 registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const username = document.getElementById('register-username').value;
+    const name     = document.getElementById('register-name').value.trim();
+    const email    = document.getElementById('register-email').value.trim();
     const password = document.getElementById('register-password').value;
 
     setLoading('register-btn', true);
@@ -123,13 +122,13 @@ registerForm.addEventListener('submit', async (e) => {
         const response = await fetch(`${API_URL}/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ name, email, password })
         });
 
         const data = await response.json();
 
         if (response.status === 201) {
-            showMessage('register-message', 'Account created! Please login.', 'success');
+            showMessage('register-message', 'Account created! Please sign in.', 'success');
             setTimeout(showLogin, 1500);
         } else {
             showMessage('register-message', data.message || 'Registration failed', 'error');
